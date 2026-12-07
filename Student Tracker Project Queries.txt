@@ -1,0 +1,244 @@
+create database student_tracker;
+use student_tracker;
+
+create table departments (
+    department_id int primary key,
+    department_name varchar(100)
+);
+
+create table students (
+    student_id int primary key,
+    name varchar(100),
+    dob date,
+    gender varchar(10),
+    email varchar(100),
+    phone_number varchar(15),
+    address varchar(200),
+    admission_date date,
+    department_id int,
+    foreign key (department_id) references departments(department_id)
+);
+
+create table faculty (
+    faculty_id int primary key,
+    name varchar(100),
+    email varchar(100),
+    phone_number varchar(15),
+    department_id int,
+    foreign key (department_id) references departments(department_id)
+);
+
+create table courses (
+    course_id int primary key,
+    course_name varchar(100),
+    faculty_id int,
+    foreign key (faculty_id) references faculty(faculty_id)
+);
+
+create table enrollments (
+    enrollment_id int primary key,
+    student_id int,
+    course_id int,
+    enrollment_date date,
+    foreign key (student_id) references students(student_id),
+    foreign key (course_id) references courses(course_id)
+);
+
+create table attendance (
+    attendance_id int primary key,
+    student_id int,
+    course_id int,
+    attendance_date date,
+    status varchar(20),
+    foreign key (student_id) references students(student_id),
+    foreign key (course_id) references courses(course_id)
+);
+
+create table grades (
+    grade_id int primary key,
+    student_id int,
+    course_id int,
+    marks_obtained int,
+    grade varchar(5),
+    foreign key (student_id) references students(student_id),
+    foreign key (course_id) references courses(course_id)
+);
+
+show tables;
+
+insert into departments values (1,'computer science');
+insert into departments values (2,'electronics');
+insert into departments values (3,'mechanical');
+insert into departments values (4,'civil');
+insert into departments values (5,'physics');
+
+insert into students values (1,'aman','2005-02-10','male','aman@mail.com','9876500001','ahmedabad','2023-07-01',1);
+insert into students values (2,'riya','2005-05-18','female','riya@mail.com','9876500002','surat','2023-07-02',1);
+insert into students values (3,'kabir','2004-09-22','male',null,'9876500003','vadodara','2022-07-05',1);
+insert into students values (4,'  tina  ','2005-11-30','female','tina@mail.com','9876500004','rajkot','2024-07-10',2);
+insert into students values (5,'dev','2004-04-12','male',null,'9876500005','anand','2022-08-01',3);
+
+insert into faculty values (1,'verma','verma@edu.in','9111100001',1);
+insert into faculty values (2,'iyer','iyer@edu.in','9111100002',1);
+insert into faculty values (3,'sen','sen@edu.in','9111100003',2);
+insert into faculty values (4,'khan','khan@edu.in','9111100004',3);
+insert into faculty values (5,'rao','rao@edu.in','9111100005',4);
+
+insert into courses values (1,'sql',1);
+insert into courses values (2,'python',2);
+insert into courses values (3,'circuits',3);
+insert into courses values (4,'statics',4);
+insert into courses values (5,'optics',null);
+
+insert into enrollments values (1,1,1,'2025-01-10');
+insert into enrollments values (2,1,2,'2025-01-12');
+insert into enrollments values (3,2,1,'2025-02-05');
+insert into enrollments values (4,3,1,'2025-02-15');
+insert into enrollments values (5,4,3,'2025-03-01');
+
+insert into attendance values (1,1,1,'2025-02-01','present');
+insert into attendance values (2,2,1,'2025-02-01','present');
+insert into attendance values (3,2,1,'2025-02-02','absent');
+insert into attendance values (4,3,1,'2025-02-01','present');
+insert into attendance values (5,3,1,'2025-02-02','absent');
+
+insert into grades values (1,1,1,95,'a+');
+insert into grades values (2,1,2,86,'a');
+insert into grades values (3,2,1,78,'b+');
+insert into grades values (4,3,1,30,'f');
+insert into grades values (5,4,3,82,'a');
+
+select * from students;
+
+-- 1. CRUD Operations
+insert into students values (6,'noor','2005-01-01','female','noor@mail.com','9876500006','bhuj','2024-09-01',1);
+insert into faculty values (6,'das','das@edu.in','9111100006',2);
+insert into courses values (6,'os',6);
+insert into enrollments values (6,6,6,'2025-03-10');
+select * from students where student_id =6;
+
+update students
+set phone_number='9000011111',email ='noor2@mail.com'
+where student_id= 6;
+select * from students where student_id =6;
+
+delete from enrollments
+where enrollment_id =6;
+delete from students
+where student_id= 6;
+select * from students;
+
+-- 2. SQL Clauses
+select students.student_id,students.name,departments.department_name
+from students
+inner join departments on students.department_id= departments.department_id
+where departments.department_name ='computer science';
+
+select students.student_id,students.name,grades.marks_obtained
+from students
+inner join grades on students.student_id =grades.student_id
+order by grades.marks_obtained desc
+limit 10;
+
+select students.student_id,students.name,
+sum(case when attendance.status ='present' then 1 else 0 end)*100/count(attendance.attendance_id) as att_per
+from students
+inner join attendance on students.student_id= attendance.student_id
+group by students.student_id,students.name
+having att_per < 75;
+
+-- 3. SQL Operators
+select students.student_id,students.name,grades.marks_obtained,
+sum(case when attendance.status='present' then 1 else 0 end)*100/count(attendance.attendance_id) as att_per
+from students
+inner join grades on students.student_id =grades.student_id
+inner join attendance on students.student_id= attendance.student_id
+group by students.student_id,students.name,grades.marks_obtained
+having att_per < 50 and grades.marks_obtained < 40;
+
+select students.student_id,students.name,max(grades.marks_obtained) as hi,
+sum(case when attendance.status ='present' then 1 else 0 end)*100/count(attendance.attendance_id) as att_per
+from students
+inner join grades on students.student_id= grades.student_id
+inner join attendance on students.student_id =attendance.student_id
+group by students.student_id,students.name
+having hi > 90 or att_per= 100;
+
+select faculty_id,name
+from faculty
+where faculty_id not in (select faculty_id from courses where faculty_id is not null);
+
+-- 4. Sorting & Grouping Data
+select student_id,name,email
+from students
+order by name;
+
+select d.department_name,count(s.student_id) as total_students
+from departments d
+left join students s on d.department_id =s.department_id
+group by d.department_name;
+
+select c.course_name,avg(g.marks_obtained) as avg_marks
+from courses c,grades g
+where c.course_id= g.course_id
+group by c.course_name;
+
+-- 5. Aggregate Functions
+create view stu_att as
+select student_id,
+count(case when status ='present' then 1 end)*100/count(*) as att_per
+from attendance
+group by student_id;
+
+select avg(att_per) as avg_attendance
+from stu_att;
+
+select c.course_name,max(g.marks_obtained) as highest,min(g.marks_obtained) as lowest
+from courses c,grades g
+where c.course_id =g.course_id
+group by c.course_name;
+
+select d.department_name,count(s.student_id) as student_count
+from departments d
+left join students s on d.department_id= s.department_id
+group by d.department_name;
+
+-- 6. Primary & Foreign Key Relationships
+alter table enrollments
+add unique (student_id,course_id);
+
+show create table enrollments;
+select c.course_id,c.course_name,f.faculty_id,f.name
+from courses c,faculty f
+where c.faculty_id =f.faculty_id;
+
+-- 7. Joins
+select s.student_id,s.name,d.department_name
+from students s
+inner join departments d on s.department_id= d.department_id;
+
+select s.student_id,s.name
+from students s
+left join enrollments e on s.student_id =e.student_id
+where e.enrollment_id is null;
+
+select c.course_id,c.course_name
+from faculty f
+right join courses c on f.faculty_id= c.faculty_id
+where f.faculty_id is null;
+
+select s.student_id,s.name,g.marks_obtained
+from students s
+left join grades g on s.student_id =g.student_id
+where g.grade_id is null
+union
+select s.student_id,s.name,g.marks_obtained
+from students s
+right join grades g on s.student_id= g.student_id
+where s.student_id is null;
+
+-- 8. Subqueries
+select s.student_id,s.name,g.marks_obtained
+from students s,grades g
+where s.student_id =g.student_id
+and g.marks_obtained > (select avg(marks_obtained) from grades);
